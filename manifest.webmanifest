@@ -1,0 +1,17 @@
+{
+  "name": "חזרה לבגרות בגמרא",
+  "short_name": "גמרא לבגרות",
+  "description": "בבא בתרא לבגרות: סוגיות עם ביאור, מסע תלת־ממדי, שאלות מהמועדים עם המחוון הרשמי ומילון.",
+  "lang": "he",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#141210",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
