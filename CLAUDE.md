@@ -8,8 +8,13 @@ It is published in two places from the same source:
 The owner writes in Hebrew; answer in Hebrew.
 
 ## Layout
-- `src/sugyot.py`: `SUGYOT` (17 sugyot: id, title, daf range into the Sefaria text, summary, per-line annotations `ann` keyed `"2b:5"`) and `TERMS` (glossary).
+- `src/sugyot.py`: `SUGYOT` (17 base sugyot: id, title, daf range into the Sefaria text, summary, per-line annotations `ann` keyed `"2b:5"`) and `TERMS` (glossary).
 - `src/flows.py`: `FLOWS[sugya_id]`, the step-by-step 3D journey. Each step is `F(role, who, aramaic_quote, hebrew_explanation, ref)`. `B(heads, *columns)` is a fork into parallel branches. Roles: m q a p d h s k e v c.
+- `src/more.py`: chapter-1 completions, merged by `build.py`.
+  - `EXT`: extra ranges, annotations and flow steps for s6, s7 and s8.
+  - `NEW`: 6 new sugyot (s9b s10b s11b s11c s12b s12c). In the app there are 23 sugyot in total.
+  - `NEW_FLOWS` and `NEW_TERMS`.
+  - `Q_AI`: AI-written practice questions under the session key `"ai"`. The UI labels them as AI and excludes them from the exam counts and the exam screen.
 - `src/q1.py`, `src/q2.py`: real exam questions with the official Ministry model answers. `Q(sessions, num, sugya, title, *blocks)`, where blocks are `C` (quote), `S` (source text) and `T(label, task, official_answer, key_points)`. The session keys (t18 t19 t24 t25 o24w o24 o25) are defined in `build.py`.
 - `src/app.html`: the whole UI (vanilla JS plus three.js r128 for the journey). It is written in the claude.ai artifact form: no doctype or head, and it loads three.js from cdnjs.
 - `src/data/bb.json`: Sefaria Bava Batra text (William Davidson, CC BY-NC). `src/data/links.txt`: URLs of the exam PDFs.
@@ -17,7 +22,7 @@ The owner writes in Hebrew; answer in Hebrew.
 - Static PWA files: `manifest.webmanifest`, `sw.js`, `icons/`, `three.min.js` (r128, local copy for offline use), `.nojekyll`.
 
 ## Build
-`python3 src/build.py`. It validates every annotation and flow `ref` against the sugya's text range, and that every task has an answer. It then writes `data.json`, builds the PWA `index.html` from `src/app.html` (doctype and head, manifest, local three.js, install button, SW registration), and bumps `CACHE` in `sw.js` from a content hash. Fix every reported error before shipping.
+`python3 src/build.py`. It validates every annotation and flow `ref` against the sugya's text range, and that every task has an answer. It also checks that every segment of chapter 1, from 2a:0 through the "הדרן" line in 17a, belongs to some sugya. It then writes `data.json`, builds the PWA `index.html` from `src/app.html` (doctype and head, manifest, local three.js, install button, SW registration), and bumps `CACHE` in `sw.js` from a content hash. Fix every reported error before shipping.
 
 ## Test
 Serve the repo root (`python3 -m http.server 8777`) and use Playwright with Chromium (`--use-gl=swiftshader --enable-unsafe-swiftshader` for WebGL). Check:

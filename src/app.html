@@ -309,7 +309,8 @@ function sStats(id){const qs=BY[id]||[];let done=0,good=0;for(const q of qs){con
  const s=SG[id],na=Object.keys(s.ann).length,rd=Object.keys(st.read[id]||{}).length;
  const nf=flatFlow(s).length,fv=st.flow&&st.flow[id]!=null?Math.min(1,(st.flow[id]+1)/nf):0;
  const p=(qs.length?done/qs.length:1)*.6+(na?Math.min(1,rd/na):0)*.2+fv*.2;return{n:qs.length,done,good,p}}
-function exCount(id){const set=new Set();(BY[id]||[]).forEach(q=>q.ses.forEach(k=>set.add(k)));return set.size}
+const isAI=q=>q.ses.includes("ai");
+function exCount(id){const set=new Set();(BY[id]||[]).forEach(q=>q.ses.forEach(k=>{if(k!=="ai")set.add(k)}));return set.size}
 
 /* routing */
 const app=$("#app");let tm=null;
@@ -331,7 +332,7 @@ addEventListener("hashchange",go);
 
 /* home */
 function viewHome(){examCtx=null;
- const all=DB.questions.length,done=Object.values(st.done).filter(r=>r.rev).length,known=Object.values(st.terms).filter(x=>x===1).length;
+ const all=DB.questions.filter(q=>!isAI(q)).length,done=Object.values(st.done).filter(r=>r.rev).length,known=Object.values(st.terms).filter(x=>x===1).length;
  const row=p=>DB.sugyot.filter(s=>s.p===p).map(s=>{const x=sStats(s.id),e=exCount(s.id);
   return `<a class="blk t" style="--h:${s.h};--g:${s.segs.length}" href="#s-${s.id}" title="${esc(s.title)} – שאלות ב-${e} מתוך 7 מועדים">
    <span class="ex">${Array.from({length:7},(_,i)=>`<i class="${i<e?"":"o"}"></i>`).join("")}</span>
@@ -343,7 +344,7 @@ function viewHome(){examCtx=null;
   <div class="figs"><div><b>${done}</b><span>שאלות שתרגלת</span></div><div><b>${known}</b><span>מושגים שאתם יודעים</span></div><div><b>${streak()}</b><span>ימים ברצף</span></div></div>
  </section>
  <section class="map"><h2>מפת הפרקים</h2><p class="cap">כל בלוק הוא סוגיה, ורוחבו לפי אורכה בגמרא. הנקודות האדומות מראות בכמה מתוך 7 המועדים נשאלה. המילוי מראה כמה התקדמתם.</p>
-  <div class="plabel">פרק ראשון – השותפין (ב.–טו:)</div><div class="prow">${row(1)}</div>
+  <div class="plabel">פרק ראשון – השותפין (ב.–יז.)</div><div class="prow">${row(1)}</div>
   <div class="plabel">פרק שני – לא יחפור (נשאל לצד פרק ראשון)</div><div class="prow">${row(2)}</div>
   <div class="legend"><span><i></i>נשאלה במועד</span><span>מילוי: שאלות, ביאורים ושלבי המסע</span></div></section>
  <div class="sec-h"><h2>כל הסוגיות</h2><p>לחצו על סוגיה כדי ללמוד ולתרגל</p></div>
@@ -385,7 +386,7 @@ function panel(s,tab,jump){jStop();const P=$("#pn");
  }
 }
 const flip=t=>`<button class="flip"><span class="in"><span class="f"><h4>${esc(t.w)}</h4><small>${t.k==="ארמית"?"ביטוי ארמי":"מושג"} · לחצו להפוך</small></span><span class="b">${esc(t.d)}</span></span></button>`;
-const sesLabel=k=>`${SES[k].label} · ${SES[k].code}`;
+const sesLabel=k=>k==="ai"?SES[k].label:`${SES[k].label} · ${SES[k].code}`;
 function qrow(q){const r=st.done[q.id],s=SG[q.s];
  return `<a class="qrow t" style="--h:${s.h}" href="#q-${q.id}"><span class="qn">${q.id}</span><span><span class="tt">${esc(q.title)}</span>${q.ses.length>1?`<span class="tag rep">${q.ses.length} מועדים</span>`:""}
  <div class="ss">${q.ses.map(sesLabel).join(" · ")} · ${tasksOf(q).length} סעיפים</div></span><span class="dot ${r&&r.rev?r.r||"":""}" title="${r&&r.r?{good:"שולט",mid:"חלקי",bad:"לחזרה"}[r.r]:"טרם דורג"}"></span></a>`}
@@ -581,7 +582,7 @@ function viewQuestion(id){const q=Q[id],s=SG[q.s],tasks=tasksOf(q);
  const blocks=q.blocks.map(b=>b.t==="ctx"?`<p class="ctx">${esc(b.x)}</p>`:b.t==="src"?`<div class="doc"><h4>${esc(b.head)}</h4><p>${esc(b.text)}</p>${b.cite?`<h4 style="margin-top:6px">${esc(b.cite)}</h4>`:""}</div>`
   :(()=>{const i=k++,d=(st.drafts[id]||{})[i]||"";return `<div class="task" data-k="${i}"><div class="tq"><i>${esc(b.l)}</i><span>${esc(b.x)}</span></div><textarea id="ta-${id}-${i}" data-k="${i}" placeholder="כתבו כאן את התשובה…" aria-label="תשובה לסעיף ${esc(b.l)}">${esc(d)}</textarea><div class="slot"></div></div>`})()).join("");
  app.innerHTML=`<div class="t" style="--h:${s.h}"><div class="crumb"><a href="#home">הדף</a> › ${back} › שאלה ${id}</div>
- <article class="qcard"><div class="qtop"><h1>${esc(q.title)}</h1><div class="qses">${q.ses.map(k=>`<a href="${esc(SES[k].qurl)}" target="_blank" rel="noopener">${esc(sesLabel(k))} ↗</a>`).join("")}<span>${esc(s.title)} · ${esc(s.daf)}</span></div></div>
+ <article class="qcard"><div class="qtop"><h1>${esc(q.title)}</h1><div class="qses">${q.ses.map(k=>SES[k].qurl?`<a href="${esc(SES[k].qurl)}" target="_blank" rel="noopener">${esc(sesLabel(k))} ↗</a>`:`<span>${esc(sesLabel(k))}</span>`).join("")}<span>${esc(s.title)} · ${esc(s.daf)}</span></div></div>
  <div class="qbody">${blocks}<div class="actions" id="acts"></div><p class="disclaim" id="disc"></p></div></article>
  <div class="pager">${prev?`<a class="btn sm" href="#q-${prev}">→ שאלה קודמת</a>`:"<span></span>"}<a class="btn sm" href="#s-${q.s}-flow">לתרשים הסוגיה</a>${next?`<a class="btn sm" href="#q-${next}">שאלה הבאה ←</a>`:"<span></span>"}</div></div>`;
  const tas=[...app.querySelectorAll("textarea")];
@@ -591,7 +592,7 @@ function viewQuestion(id){const q=Q[id],s=SG[q.s],tasks=tasksOf(q);
   $("#reveal").onclick=()=>{sealFx();st.done[id]=Object.assign(st.done[id]||{},{rev:1,ts:Date.now()});tick();show()}}
  function show(){tas.forEach(t=>t.readOnly=true);const ck=st.checks[id]=st.checks[id]||{};
   app.querySelectorAll(".task").forEach(el=>{const i=+el.dataset.k,b=tasks[i];
-   $(".slot",el).innerHTML=`<div class="ans"><h5><span class="badge">מחוון</span>תשובה לפי דגם התשובות של משרד החינוך</h5><p>${esc(b.ans.a)}</p><h5>נקודות מפתח – סמנו מה כתבתם</h5>
+   $(".slot",el).innerHTML=`<div class="ans"><h5>${isAI(q)?`<span class="badge" style="background:var(--r-v)">AI</span>תשובה לדוגמה (נכתבה בעזרת AI)`:`<span class="badge">מחוון</span>תשובה לפי דגם התשובות של משרד החינוך`}</h5><p>${esc(b.ans.a)}</p><h5>נקודות מפתח – סמנו מה כתבתם</h5>
     <div class="kp">${b.ans.k.map((p,j)=>`<label><input type="checkbox" id="kp-${id}-${i}-${j}" data-k="${i}" data-j="${j}" ${ck[i+"-"+j]?"checked":""}><span>${esc(p)}</span></label>`).join("")}</div>${sample?`<div style="margin-top:10px"><button class="btn sm" data-fb="${i}">Claude, בדוק את התשובה שלי</button><div class="fbout"></div></div>`:""}</div>`});
   app.querySelectorAll(".kp input").forEach(c=>c.onchange=()=>{ck[c.dataset.k+"-"+c.dataset.j]=c.checked;save();meter(true)});
   app.querySelectorAll("[data-fb]").forEach(b=>b.onclick=()=>feedback(q,+b.dataset.fb,b));
@@ -600,7 +601,7 @@ function viewQuestion(id){const q=Q[id],s=SG[q.s],tasks=tasksOf(q);
    <div class="rate" role="group" aria-label="איך הלך?"><button data-r="good" aria-pressed="${r==="good"}">שולט</button><button data-r="mid" aria-pressed="${r==="mid"}">חלקי</button><button data-r="bad" aria-pressed="${r==="bad"}">צריך חזרה</button></div><button class="btn sm" id="retry">לנסות שוב</button>`;
   app.querySelectorAll(".rate button").forEach(b=>b.onclick=()=>{st.done[id].r=b.dataset.r;st.done[id].ts=Date.now();save();app.querySelectorAll(".rate button").forEach(x=>x.setAttribute("aria-pressed",x===b));if(b.dataset.r==="good")confetti()});
   $("#retry").onclick=()=>{delete st.done[id].rev;delete st.checks[id];delete st.drafts[id];save();viewQuestion(id)};
-  $("#disc").innerHTML=`התשובות לקוחות מדגם התשובות הרשמי (<a href="${esc(SES[q.ses[0]].aurl)}" target="_blank" rel="noopener">לקובץ המקורי</a>). דברים בסוגריים אינם מחייבים. שאלה שהופיעה בכמה מועדים אוחדה, וסעיפיה מכמה שאלונים. נקודות המפתח נוסחו בעזרת AI.`;
+  $("#disc").innerHTML=isAI(q)?`זו שאלת תרגול בסגנון בגרות, לסוגיה שלא נשאלה במועדים שבמאגר. השאלה, התשובה ונקודות המפתח נכתבו בעזרת AI – השוו לחומר שלמדתם בכיתה.`:`התשובות לקוחות מדגם התשובות הרשמי (<a href="${esc(SES[q.ses[0]].aurl)}" target="_blank" rel="noopener">לקובץ המקורי</a>). דברים בסוגריים אינם מחייבים. שאלה שהופיעה בכמה מועדים אוחדה, וסעיפיה מכמה שאלונים. נקודות המפתח נוסחו בעזרת AI.`;
   meter(false)}
  function meter(fire){const tot=app.querySelectorAll(".kp input").length,on=app.querySelectorAll(".kp input:checked").length,p=tot?on/tot:0;
   const i=$("#mtr");if(i){i.style.width=p*100+"%";$("#mtrv").textContent=Math.round(p*100)+"%"}if(fire&&tot&&on===tot)confetti()}

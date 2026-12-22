@@ -1,4 +1,4 @@
-const CACHE = "gemara-98c45dfe9b";
+const CACHE = "gemara-844e80b80b";
 const CORE = ["./", "index.html", "data.json", "three.min.js", "manifest.webmanifest",
   "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "icons/apple-touch-icon.png"];
 self.addEventListener("install", e => {

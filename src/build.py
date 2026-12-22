@@ -6,6 +6,25 @@ from sugyot import SUGYOT, TERMS
 from flows import FLOWS
 from q1 import Q1
 from q2 import Q2
+from more import EXT, NEW, NEW_FLOWS, NEW_TERMS, Q_AI
+
+# ---- merge chapter-1 completions (src/more.py) into the main lists
+for s in SUGYOT:
+    e = EXT.get(s["id"])
+    if not e: continue
+    if "title" in e: s["title"] = e["title"]
+    d1, j1, d2, j2 = e["range"]
+    s["ranges"].append((d1, j1, d2, j2))
+    s["ann"].update(e["ann"])
+    FLOWS[s["id"]] = FLOWS[s["id"]] + e["flow"]
+for n in NEW:
+    n = dict(n); after = n.pop("after")
+    pos = next(i for i, s in enumerate(SUGYOT) if s["id"] == after)
+    n["flow"] = []
+    SUGYOT.insert(pos + 1, n)
+FLOWS.update(NEW_FLOWS)
+TERMS = list(TERMS) + NEW_TERMS
+Q2 = Q2 + Q_AI
 
 ROOT = os.path.normpath(os.path.join(HERE, ".."))
 BASE = os.path.join(HERE, "data")
@@ -26,7 +45,7 @@ errors = []
 out_s = []
 for s in SUGYOT:
     segs = []
-    for (d1, j1, d2, j2) in s["ranges"]:
+    for (d1, j1, d2, j2) in sorted(s["ranges"], key=lambda r: (idx(r[0]), r[1])):
         for i in range(idx(d1), idx(d2) + 1):
             arr = bb[i]
             a = j1 if i == idx(d1) else 0
@@ -59,9 +78,10 @@ SES = {
  "o24w": dict(label="חורף תשפ\"ד", y=2024, code="5391", track="תושבע\"פ", q="5391win.pdf", a="5391tshuwin.pdf", rule="שאלה 1 חובה (2 מתוך 3 סעיפים) ועוד 6 שאלות."),
  "o24": dict(label="קיץ תשפ\"ד", y=2024, code="5391", track="תושבע\"פ", q="tor5391.pdf", a="tshu5391.pdf", rule="שאלה 1 חובה (2 מתוך 3 סעיפים) ועוד 6 מתוך 2–11."),
  "o25": dict(label="קיץ תשפ\"ה", y=2025, code="5391", track="תושבע\"פ", q="que5391.pdf", a="an5391.pdf", rule="6 מתוך 9 שאלות, 13 נקודות לשאלה."),
+ "ai": dict(label="שאלת תרגול (AI)", y=0, code="", track="ai", q=None, a=None, rule="שאלות תרגול בסגנון בגרות, שנכתבו בעזרת AI לסוגיות שלא נשאלו במועדים."),
 }
 for k, v in SES.items():
-    v["qurl"] = url(v["q"]); v["aurl"] = url(v["a"]); del v["q"]; del v["a"]
+    v["qurl"] = url(v["q"]) if v["q"] else ""; v["aurl"] = url(v["a"]) if v["a"] else ""; del v["q"]; del v["a"]
 
 sids = {s["id"] for s in SUGYOT}
 qs = []
@@ -76,6 +96,15 @@ for k in SES: SES[k]["ids"] = [q["id"] for q in qs if k in q["ses"]]
 for t in TERMS:
     if t[3] and t[3] not in sids: errors.append("term sugya " + t[3])
 
+# coverage: every segment of chapter 1 (2a:0 through the "hadran" line in 17a) must belong to some sugya
+covered = {r for s in out_s for r, _ in s["segs"]}
+missing = []
+for i in range(idx("2a"), idx("17a") + 1):
+    for j in range(len(bb[i])):
+        r = name(i) + ":" + str(j)
+        if r not in covered: missing.append(r)
+        if i == idx("17a") and "הדרן" in re.sub(r"[\u0591-\u05C7]", "", bb[i][j]): break
+if missing: errors.append("chapter 1 not covered: " + ", ".join(missing))
 terms = [dict(w=w, k=k, d=d, s=s) for (w, k, d, s) in TERMS]
 data = dict(sugyot=out_s, terms=terms, questions=qs, sessions=SES)
 if errors:
